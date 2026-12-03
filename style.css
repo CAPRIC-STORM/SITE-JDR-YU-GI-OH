@@ -355,3 +355,7 @@ details .detail-body{padding:0 1rem 1rem;color:var(--muted)}
 .npc-odd-actions button:disabled { opacity:.5; cursor:not-allowed; }
 .npc-odd-filter { max-width:30rem; margin-bottom:1rem; }
 .npc-odd-filter .meta { margin:.45rem 0 0; }
+.npc-usage { margin:0 0 1rem; }
+.npc-matchups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:1rem; }
+.npc-matchups strong,.npc-matchups .action { display:block; }
+.npc-matchups .action { width:max-content; max-width:100%; margin-top:.45rem; }

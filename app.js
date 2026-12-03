@@ -198,7 +198,7 @@
       if (!card || card.extra || cardReason(card,true)) return [];
       const limit = Math.min(reserveMax[tier],card.hatCap);
       const genericUse = reserveUseByRole[role];
-      const uses = [...new Set([use,genericUse].filter(Boolean))];
+      const uses = [...new Set([use,genericUse].flat().filter(Boolean))];
       return [{card,tier,role,reason,limit,uses}];
     }));
   }
@@ -489,7 +489,14 @@
       <li>Si ta famille ne peut pas remplir 40 places, choisis des cartes Early et Inter de la réserve pour compléter ton Main Deck jusqu’à 40 cartes. Garde des cartes de ta famille dans le deck.</li>
       <li>Le MJ peut offrir un exemplaire en RP à l’issue d’un duel. Tu peux jouer jusqu’à six exemplaires reçus en RP dans le Main et l’Extra Deck et les utiliser à la place de cartes de réserve. Aucun achat en RP. Le plafond par nom suit la banlist d’avril.</li></ol>
       <div class="actions">${action(href("reserve"),"Ouvrir la réserve de départ","compact")}${action(href("generiques"),"Consulter les récompenses","secondary compact")}</div></article></div>
-      <div class="panel subhead"><h3>Lire les fiches</h3><p>« Deck familial » indique qu’un archétype atteint 40 cartes de Main Deck avec ses seuls exemplaires légaux. « Départ avec réserve » donne accès au choix Early et Inter. Les fiches indiquent aussi les thèmes qui perdent des monstres ou des options d’Extra Deck dans le format.</p></div>`;
+      <div class="panel subhead"><h3>Préparer ton premier deck HAT</h3>
+        <ol>
+          <li>Commence par les cartes de ta famille que tu veux piocher dès le premier tour et la carte signature que tu veux sortir.</li>
+          <li>Complète selon ce qu’il te manque. Pour un Xyz de Rang 4, Goblindbergh aide à poser le deuxième Niveau 4. Pour une Fusion nommée, Roi des Marais peut remplacer un matériau.</li>
+          <li>Teste cinq mains dans Omega. Si tu as les deux matériaux sans la Magie de Fusion, ou la Magie sans les matériaux, ajuste ces quantités avant le premier duel.</li>
+        </ol>
+        <p>Le statut « Départ avec réserve » sur une fiche donne accès aux génériques Early et Inter pour compléter jusqu’à 40.</p>
+      </div>`;
   }
 
   function awards(requestedCard) {
@@ -683,7 +690,16 @@
     const group = level => decks.filter(deck => deck.rank === level).map(deck => npcCard(deck)).join("");
     main.innerHTML = formatHead("pnj","Decks des PNJ",
       `${format.name} · ${decks.length} decks à attribuer aux PNJ de ton choix. Chaque fiche indique l’archétype, la carte signature et le plan de jeu.`) +
-      `<div class="npc-odd-banner">
+      `<details class="npc-usage">
+        <summary>Quel deck sortir pour ce duel ?</summary>
+        <div class="detail-body npc-matchups">
+          <p><strong>Initiation · Early</strong> Un dragon facile à reconnaître, des coups lisibles et des retours du Cimetière. ${action(href("pnj","le-dragon-du-parvis"),"Yeux Bleus","ghost compact")}</p>
+          <p><strong>Rival · Inter</strong> Une menace qui renvoie des cartes et oblige à choisir le bon moment pour jouer. ${action(href("pnj","les-horloges-du-ciel"),"Constellée","ghost compact")}</p>
+          <p><strong>Duel surprise · Insolite</strong> Un adversaire qui assemble cinq machines pour sortir son dragon. ${action(href("pnj","cinq-pieces-et-un-dragon"),"V–W–X–Y–Z","ghost compact")}</p>
+          <p><strong>Final · Roi</strong> Un duel où il faut lire les cartes posées et réfléchir avant d’attaquer. ${action(href("pnj","arsenal-sous-scelles"),"Mains–Artéfacts–Traptrix","ghost compact")}</p>
+        </div>
+      </details>
+      <div class="npc-odd-banner">
         <div><h2>Decks insolites</h2><p>${oddCount} thèmes à sortir pour un duel improvisé. Normaux à 2 000 ATK, Ojama, Pingouins et autres idées de hasard.</p></div>
         ${action(href("pnj","insolites"),"Voir les decks insolites","secondary")}
       </div>
