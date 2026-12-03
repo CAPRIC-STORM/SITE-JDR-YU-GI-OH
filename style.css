@@ -189,31 +189,22 @@ details .detail-body{padding:0 1rem 1rem;color:var(--muted)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
-#nav [data-format] { padding:.55rem 1rem; border:1px solid var(--line); border-radius:5px; min-width:76px; text-align:center; }
-#nav [data-format="genesys"][aria-current] { color:var(--ink); border-color:var(--coral); background:#35212e; }
-#nav [data-format="hat"][aria-current] { color:var(--ink); border-color:var(--mint); background:#202d32; }
-#main[data-mode="hat"] .eyebrow { color:var(--mint); }
+.mode-nav + .page-head .eyebrow { color:var(--mint); }
 .mode-nav { display:flex; gap:.45rem .6rem; flex-wrap:wrap; }
 .mode-nav a { padding:.45rem .72rem; border:1px solid var(--line); border-radius:5px; color:var(--muted); font-size:.88rem; font-weight:700; text-decoration:none; }
 .mode-nav a:hover { background:var(--panel-up); color:var(--ink); }
-.mode-nav a[aria-current] { background:#2e2033; border-color:var(--coral); color:var(--ink); }
-#main[data-mode="hat"] .mode-nav a[aria-current] { background:#233036; border-color:var(--mint); }
-.format-card h3 { font-size:2.8rem; }
-.format-card .tag { border:none; background:transparent; }
-.format-card strong { color:var(--accent); display:flex; justify-content:space-between; gap:1rem; margin-top:auto; }
+.mode-nav a[aria-current] { background:#233036; border-color:var(--mint); color:var(--ink); }
 .family.catalog-family .family-body { gap:.45rem; flex:1; align-content:start; }
 .catalog-family small { color:var(--quiet); }
 .catalog-hint { color:var(--muted); font-size:.92rem; margin:.45rem 0 1rem; }
 .catalog-hint .action { margin-left:.18rem; }
 .family-explanation { margin-top:1rem; color:var(--ink); font-weight:700; }
 .family-intro.no-art { grid-template-columns:1fr; }
-.exclusion .actions { margin-top:1rem; }
 #award-form .form-row { margin-bottom:.6rem; }
 #award-form .meta:empty { display:none; }
 #award-form datalist { display:none; }
 @media(max-width:850px) {
   #nav { display:flex; position:static; width:auto; padding:0; border:0; }
-  #nav [data-format] { min-width:52px; padding:.4rem .6rem; }
 }
 @media(max-width:400px) {
   .brand { font-size:1.05rem; gap:.45rem; }
