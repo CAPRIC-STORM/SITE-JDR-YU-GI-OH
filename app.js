@@ -5,8 +5,8 @@
   const main = document.querySelector("#main");
   const formatLinks = document.querySelectorAll("[data-format]");
   const mapLink = document.querySelector("#map-link");
-  const cards = new Map(window.VESPER_CARD_SECTIONS.flat().map(([id,en,fr,cid,type,extra,points,hatCap,genesys,hat,withheld,families,pick]) =>
-    [id, {id,en,fr,cid,type,extra,points,hatCap,genesys,hat,withheld,families,pick}]));
+  const cards = new Map(window.VESPER_CARD_SECTIONS.flat().map(([id,en,fr,cid,type,extra,points,hatCap,genesys,hat,withheld,families]) =>
+    [id, {id,en,fr,cid,type,extra,points,hatCap,genesys,hat,withheld,families}]));
   const allCards = [...cards.values()].sort((a,b) => a.fr.localeCompare(b.fr,"fr"));
   const families = new Map(data.families.map(family => [family.name, family]));
   const excluded = data.families.filter(family => family.exclusion);
@@ -18,7 +18,7 @@
     hat: { name:"HAT", native:"HAT 01.04.2014", caption:"Rétro · Été 2014", accent:"var(--mint)",
       text:"Retrouvez les duels de la fin de ZEXAL, avec la banlist d’avril 2014 et le pool du HAT historique." }
   };
-  const pages = {archetypes:"Archétypes", pnj:"Decks PNJ", reserve:"Réserve de départ", generiques:"Génériques", regles:"Règles", banlist:"Restrictions", exclusions:"Exclusions", attributions:"Attributions"};
+  const pages = {archetypes:"Archétypes", pnj:"Decks PNJ", reserve:"Réserve de départ", generiques:"Récompenses MJ", regles:"Règles", banlist:"Restrictions", exclusions:"Exclusions", attributions:"Attributions"};
   const $ = selector => main.querySelector(selector);
   const escape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   const normalize = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/’/g,"'").trim();
@@ -96,8 +96,7 @@
   function stats(mode) {
     return {
       ready:data.families.filter(family => familyState(family,mode) === "ready").length,
-      reserve:data.families.filter(family => familyState(family,mode) === "reserve").length,
-      awards:genericCards.filter(card => !cardReason(card,mode,true)).length
+      reserve:data.families.filter(family => familyState(family,mode) === "reserve").length
     };
   }
 
@@ -203,16 +202,24 @@
   }
 
   const campus = window.VESPER_CAMPUS;
+  const genericByEnglishName = new Map(genericCards.map(card => [card.en,card]));
   const reserveMax = { Early:2, Inter:1 };
   const interTotal = 4;
+  const reserveUseByRole = {
+    Pression:"combat", Défense:"combat", Combat:"combat",
+    Retrait:"answers", Interruption:"answers", Relance:"recovery"
+  };
+  const useChoices = entries => [["","Tous les besoins"],...Object.entries(campus.cardUses)
+    .filter(([use]) => entries.some(entry => entry.uses.includes(use)))];
 
   function reserveCards(mode) {
-    const names = new Map(genericCards.map(card => [card.en,card]));
-    return Object.entries(campus.reserve).flatMap(([tier,entries]) => entries.flatMap(([name,role,reason]) => {
-      const card = names.get(name);
+    return Object.entries(campus.reserve).flatMap(([tier,entries]) => entries.flatMap(([name,role,reason,use]) => {
+      const card = genericByEnglishName.get(name);
       if (!card || card.extra || cardReason(card,mode,true)) return [];
       const limit = Math.min(reserveMax[tier],mode === "hat" ? card.hatCap : 3);
-      return [{card,tier,role,reason,limit}];
+      const genericUse = reserveUseByRole[role];
+      const uses = [...new Set([use,genericUse].filter(Boolean))];
+      return [{card,tier,role,reason,limit,uses}];
     }));
   }
 
@@ -233,7 +240,7 @@
     let picks = new Map();
 
     main.innerHTML = formatHead(mode,"reserve","Réserve de départ " + formatInfo[mode].name,
-      "Choisis toi-même des génériques Early et Inter pour compléter le Main Deck d’un archétype qui manque de cartes.") +
+      `${pool.length} génériques Early et Inter choisis pour compléter le Main Deck d’un archétype court. Choisis ce qui manque à ton deck.`) +
       `<section class="reserve-intro grid two" aria-label="Niveaux de la réserve">
         <article class="panel reserve-tier early"><h2>Early</h2><p>Des monstres simples, des réponses en combat et du retrait ciblé. Jusqu’à deux exemplaires par nom.</p></article>
         <article class="panel reserve-tier inter"><h2>Inter</h2><p>Des interruptions et des relances plus flexibles. Un exemplaire par nom, quatre cartes Inter au total.</p></article>
@@ -241,9 +248,10 @@
       <div class="reserve-layout">
         <section class="reserve-cards">
           <div class="form-row" id="filters">
-            ${search("Chercher dans la réserve","Nom français, anglais ou passcode")}
+            ${select("card-use","Besoin du deck",useChoices(pool))}
             ${select("tier","Niveau",[["","Early et Inter"],["Early","Early"],["Inter","Inter"]])}
             ${select("type","Type",[["","Tous les types"],["Monstre","Monstres"],["Magie","Magies"],["Piège","Pièges"]])}
+            ${search("Chercher dans la réserve","Nom français, anglais ou passcode")}
           </div>${results}
         </section>
         <aside class="panel reserve-summary" aria-labelledby="reserve-summary-title">
@@ -342,11 +350,13 @@
 
     const searchable = pool.map(entry => ({...entry,searchText:cardSearch(entry.card)}));
     catalogueControls(() => {
+      const use = $("#card-use").value;
       const tier = $("#tier").value;
       const type = $("#type").value;
       const query = normalize($("#search").value);
       return searchable.filter(entry => (!tier || entry.tier === tier) &&
-        (!type || entry.card.type === type) && matches(entry.searchText,query));
+        (!use || entry.uses.includes(use)) && (!type || entry.card.type === type) &&
+        matches(entry.searchText,query));
     }, items => {
       const columns = ["Carte","Rôle",...(mode === "genesys" ? ["Pts / ex."] : []),"Mon choix"];
       const rows = items.map(({card,tier,role,reason,limit}) => `<tr>
@@ -439,22 +449,41 @@
 
 
   function genericIndex(mode) {
-    const total = stats(mode);
-    main.innerHTML = formatHead(mode,"generiques","Génériques " + formatInfo[mode].name,
-      `${NF.format(total.awards)} cartes attribuables par le MJ après un duel. Chaque exemplaire est une récompense RP.`) +
+    const curated = Object.entries(campus.rewards).flatMap(([use,choices]) => choices.flatMap(([name,reason]) => {
+      const card = genericByEnglishName.get(name);
+      return card && !cardReason(card,mode,true) ? [{card,uses:[use],reason}] : [];
+    }));
+    main.innerHTML = formatHead(mode,"generiques","Récompenses de duel " + formatInfo[mode].name,
+      `${curated.length} génériques conseillés. Choisis ce qui aiderait le deck du joueur, puis prépare son attribution.`) +
       `<div class="form-row" id="filters">${search("Chercher une carte","Nom français, anglais ou passcode")}
-      ${select("availability","Récompense",[
-        ["all","Toutes"],["yes","Attribuables"],["no","Non attribuables"],["pick","Idées de récompenses"]
-      ])}${select("type","Type",[["","Tous les types"],...["Monstre","Magie","Piège","Fusion","Rituel","Synchro","Xyz","Lien","Pendule"].map(type => [type,type])])}</div>
-      <p class="catalog-hint">${action(href(mode,"reserve"),"Réserve de départ Early et Inter","ghost compact")} Les cartes liées à une famille figurent sur sa fiche. ${mode === "genesys" ? "Les points affichés comptent pour construire le deck dans Omega." : "Les limites affichées sont celles de la liste HAT d’Omega."}</p>${results}`;
+      ${select("availability","Liste",[
+        ["pick","Sélection conseillée"],["yes","Catalogue · Attribuables"],["no","Catalogue · Non attribuables"]
+      ])}${select("card-use","Besoin du deck",useChoices(curated))}
+      ${select("type","Type",[["","Tous les types"],...["Monstre","Magie","Piège","Fusion","Rituel","Synchro","Xyz","Lien","Pendule"].map(type => [type,type])])}</div>
+      <p class="catalog-hint">Pour vérifier une autre carte, ouvre le catalogue. Chaque carte remise correspond à un exemplaire.</p>${results}`;
+    const recommendations = curated.map(entry => ({...entry,text:cardSearch(entry.card)}));
     const searchable = genericCards.map(card => ({card,text:cardSearch(card),allowed:!cardReason(card,mode,true)}));
+    const useFilter = $("#card-use");
     catalogueControls(() => {
       const status = $("#availability").value;
       const type = $("#type").value;
       const query = normalize($("#search").value);
-      return searchable.filter(({card,text,allowed}) => (!type || card.type === type) &&
-        (status === "all" || (status === "no" ? !allowed : allowed && (status !== "pick" || card.pick))) && matches(text,query)).map(entry => entry.card);
-    }, items => cardTable(items,mode,true,true),30);
+      useFilter.disabled = status !== "pick";
+      const pool = status === "pick" ? recommendations : searchable.filter(entry => entry.allowed === (status === "yes"));
+      return pool.filter(({card,text,uses}) => (!type || card.type === type) && matches(text,query) &&
+        (!uses || !useFilter.value || uses.includes(useFilter.value)));
+    }, items => {
+      const columns = ["Carte","Type",mode === "genesys" ? "Barème" : "Limite","Récompense MJ"];
+      return table(columns,items.map(({card,reason}) => {
+        const restriction = cardReason(card,mode,true);
+        const detail = reason ? `<small>${escape(reason)}</small>` : "";
+        const award = restriction ? tag("Non attribuable","warn") + `<small>${escape(restriction)}</small>`
+          : action(href(mode,"attributions",String(card.id)),"Préparer l’attribution","secondary compact");
+        return `<tr><td>${cardName(card)}${detail}</td>
+          <td class="cell-nowrap">${escape(card.type)}<small>${card.extra ? "Extra Deck" : "Main Deck"}</small></td>
+          <td class="cell-nowrap">${card[mode] && card[mode] !== "ban" ? "—" : cap(card,mode)}</td><td>${award}</td></tr>`;
+      }).join(""));
+    },16);
   }
 
   function exclusions() {
@@ -506,7 +535,7 @@
       <div class="panel subhead"><h3>Lire les fiches</h3><p>« Deck familial » indique qu’un archétype atteint 40 cartes de Main Deck avec ses seuls exemplaires légaux. « Départ avec réserve » donne accès au choix Early et Inter. Les fiches indiquent aussi les thèmes qui perdent des monstres ou des options d’Extra Deck dans le format.</p></div>`;
   }
 
-  function awards(mode) {
+  function awards(mode,requestedCard) {
     const key = "duel-academy-vesper-grants-v1";
     const eligible = genericCards.filter(card => !cardReason(card,mode,true));
     const eligibleByName = new Map(eligible.flatMap(card => [
@@ -522,7 +551,8 @@
     };
     const groups = [["current","Format actuel"],["previous","Archive Vesper"]];
     main.innerHTML = formatHead(mode,"attributions","Attributions du MJ","Les récompenses sont enregistrées dans ce navigateur. Utilise l’export texte pour les garder ou les partager sur Roll20.") +
-      `<form id="award-form" class="panel">
+      `<p class="catalog-hint">${action(href(mode,"generiques"),"Choisir une récompense","secondary compact")}</p>
+      <form id="award-form" class="panel">
       <div class="form-row"><label class="field">Personnage<input name="player" required maxlength="80"></label>
       <label class="field">Référence du duel<input name="reference" required maxlength="100"></label>
       <label class="field wide">Carte remise<input name="card" list="eligible-cards" required autocomplete="off" placeholder="Nom FR, EN ou passcode"></label>
@@ -532,6 +562,7 @@
       <p id="award-status" role="status" class="meta"></p></form>
       <div class="catalog-toolbar subhead">${select("award-view","Afficher",groups)}<button type="button" class="action secondary compact" id="award-export">Exporter le registre</button></div><div id="award-table"></div>`;
     const form = $("#award-form");
+    form.elements.card.value = eligibleByName.get(requestedCard)?.fr || "";
     const status = $("#award-status");
     const records = view => read().filter(entry => entry?.card && (view === "previous" ? !entry.mode : entry.mode === mode));
     const displayed = () => records($("#award-view").value);
@@ -839,7 +870,7 @@
     else if (page === "banlist") restrictions(mode);
     else if (page === "regles") rules(mode);
     else if (page === "exclusions" && mode === "genesys") exclusions();
-    else if (page === "attributions") awards(mode);
+    else if (page === "attributions") awards(mode,child);
     else if (page === "sources") sources();
     else if (isMode) familyIndex(mode);
     else home();
