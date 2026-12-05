@@ -11,7 +11,7 @@
   const genericCards = allCards.filter(card => !card.families.length);
   const NF = new Intl.NumberFormat("fr");
   const format = {name:"HAT", native:"HAT 01.04.2014", caption:"HAT · Été 2014"};
-  const pages = {archetypes:"Archétypes", pnj:"Decks PNJ", reserve:"Réserve de départ", generiques:"Récompenses MJ", regles:"Règles", banlist:"Restrictions", attributions:"Attributions"};
+  const pages = {archetypes:"Archétypes", pnj:"Decks PNJ", banque:"Banque HAT", reserve:"Réserve de départ", generiques:"Récompenses MJ", regles:"Règles", banlist:"Restrictions", attributions:"Attributions"};
   const $ = selector => main.querySelector(selector);
   const escape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   const normalize = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/’/g,"'").trim();
@@ -93,7 +93,7 @@
       <div class="hero-grid"></div><div class="hero-content">${eyebrow("Duel Academy · Île de Vesper · HAT")}
       <h1>LES ÉCHOS <span>DU VOILE</span></h1>
       <p>Un personnage, un archétype. Retrouve tes cartes, affronte les duellistes du campus et gagne des récompenses en RP. Tous les duels de la campagne se jouent en HAT.</p>
-      <div class="hero-actions">${action(href("archetypes"),"Voir les archétypes")}${action(href("pnj"),"Choisir un deck PNJ","secondary")}${action("#carte","Carte de l’île","ghost")}</div></div>
+      <div class="hero-actions">${action(href("archetypes"),"Voir les archétypes")}${action(href("banque"),"Explorer la banque HAT","secondary")}${action("#carte","Carte de l’île","ghost")}</div></div>
       <div class="hero-stamp"><b>◆</b> Les Échos du Voile</div></section>
       <section class="home-section npc-home"><div><h2>Jouer à Vesper</h2>
         <p>Dans YGO Omega, sélectionne <strong>${format.native}</strong>. Les decks du campus et des Sept Rois sont prêts à importer.</p></div>
@@ -651,6 +651,13 @@
 
 
   const npcDecks = window.VESPER_NPC_DECKS;
+  const hatBank = window.VESPER_HAT_BANK;
+  const bankDecks = [...hatBank.decks,...npcDecks];
+  const bankArchives = new Map(hatBank.archives.map(archive => [archive.id,archive]));
+  const bankStyles = {
+    synchro:"Synchro", fusion:"Fusion", xyz:"Xyz", ritual:"Rituel",
+    tribute:"Sacrifice et gros monstres", control:"Contrôle et pièges", combat:"Combat et pression"
+  };
   const npcLevels = {
     early:["Early","good"],
     inter:["Inter","soft"],
@@ -668,11 +675,13 @@
     return deck.allies ? identity + " / " + deck.allies : identity;
   }
 
-  function npcCard(deck) {
-    const url = href("pnj",deck.id);
+  function npcCard(deck,page = "pnj") {
+    const url = href(page,deck.id);
+    const sourceTag = page === "banque" ? tag(deck.archive ? "Adapté d’Edison" : "Prêt pour HAT","soft") : "";
     return `<article class="npc-tile${deck.rank === "king" ? " royal-tile" : ""}">
       <h3 class="npc-title"><a href="${url}">${escape(deck.name)}</a></h3>
       <div class="npc-identity"><strong>${escape(npcTheme(deck))}</strong><span>${escape(deck.style)}</span></div>
+      ${sourceTag ? `<div class="tags">${tag(...npcLevels[deck.rank])}${sourceTag}</div>` : ""}
       <p class="npc-ace">Carte signature <strong>${escape(deck.ace[0])}</strong></p>
       <div class="npc-actions">
         ${action(url,"Voir le deck","ghost compact")}
@@ -702,6 +711,10 @@
       <div class="npc-odd-banner">
         <div><h2>Decks insolites</h2><p>${oddCount} thèmes à sortir pour un duel improvisé. Normaux à 2 000 ATK, Ojama, Pingouins et autres idées de hasard.</p></div>
         ${action(href("pnj","insolites"),"Voir les decks insolites","secondary")}
+      </div>
+      <div class="npc-odd-banner">
+        <div><h2>Banque HAT</h2><p>${bankDecks.length} decks jouables et ${bankArchives.size} listes Edison pour trouver une autre idée de duel.</p></div>
+        ${action(href("banque"),"Explorer la banque HAT","secondary")}
       </div>
       <section class="npc-section">
         <header class="npc-section-head royal-section-head"><div>
@@ -760,6 +773,88 @@
     filterDecks();
   }
 
+  function bankDeckStyles(deck) {
+    if (deck.mechanic) return [deck.mechanic];
+    const style = normalize(deck.style);
+    const rules = {
+      synchro:/synchro/, fusion:/fusion/, xyz:/xyz/, ritual:/rituel/,
+      tribute:/sacrifice|tribut/, control:/piege|controle|usure|flip|retrait|defense/,
+      combat:/combat|attaques?|pression|beatdown|atk/
+    };
+    const matches = Object.keys(rules).filter(key => rules[key].test(style));
+    return matches.length ? matches : ["combat"];
+  }
+
+  const deckSource = (archive,label) => `<a class="action secondary compact" href="${escape(archive.url)}" target="_blank" rel="noopener">${escape(label)}</a>`;
+
+  function archiveCard(archive) {
+    const adaptation = hatBank.decks.find(deck => deck.archive === archive.id);
+    return `<article class="npc-tile bank-archive">
+      <h3 class="npc-title">${escape(archive.name)}</h3>
+      <div class="npc-identity"><strong>${escape(archive.theme)}</strong><span>${bankStyles[archive.mechanic]}</span></div>
+      <div class="tags">${tag("Liste Edison d’origine","gold")}</div>
+      <div class="npc-actions">
+        ${deckSource(archive,"Voir sur YGOPRODeck")}
+        ${adaptation ? action(href("banque",adaptation.id),"Voir l’adaptation HAT","ghost compact") : ""}
+      </div>
+    </article>`;
+  }
+
+  function bankIndex(openArchives) {
+    const collections = [
+      ["playable","Tous les decks jouables"],["new","Nouveautés HAT"],["adapted","Adaptés d’Edison"],
+      ["campus","Campus, insolites et Rois"],["archives","Listes Edison d’origine"]
+    ];
+    const entries = bankDecks.map((deck,index) => ({
+      deck, styles:bankDeckStyles(deck), isNew:index < hatBank.decks.length,
+      text:normalize([deck.name,npcTheme(deck),deck.style,deck.ace[0],bankArchives.get(deck.archive)?.name].join(" "))
+    }));
+    const archives = [...bankArchives.values()].map(archive => ({
+      archive, styles:[archive.mechanic], text:normalize([archive.name,archive.theme,"Edison"].join(" "))
+    }));
+    main.innerHTML = formatHead("banque","Banque de decks HAT",
+      `${entries.length} decks à importer dans Omega, dont ${hatBank.decks.length} ajouts, et ${archives.length} listes Edison à consulter.`) +
+      `<div class="bank-actions">
+        ${deckDownload(npcPack("banque"),"Tous les decks HAT · ZIP","")}
+        ${deckDownload(npcPack("nouveautes"),"Les nouveautés · ZIP","secondary")}
+        ${action(href("banque",openArchives ? "" : "edison"),openArchives ? "Decks jouables" : "Archives Edison","ghost")}
+        <button class="action ghost" id="bank-random" type="button">Piocher un deck</button>
+      </div>
+      <div class="form-row" id="filters">
+        ${search("Rechercher un deck","Nom, archétype ou carte signature")}
+        ${select("bank-collection","Collection",collections)}
+        ${select("bank-style","Façon de jouer",[["","Toutes"],...Object.entries(bankStyles)])}
+        ${select("bank-level","Difficulté",[["","Tous les niveaux"],...Object.entries(npcLevels).map(([key,[label]]) => [key,label])])}
+      </div>
+      <p class="catalog-hint" id="bank-hint"></p>${results}`;
+    const collection = $("#bank-collection");
+    const difficulty = $("#bank-level");
+    const random = $("#bank-random");
+    if (openArchives) collection.value = "archives";
+    let visible = [];
+    catalogueControls(() => {
+      const group = collection.value;
+      const archiveView = group === "archives";
+      const style = $("#bank-style").value;
+      const query = normalize($("#search").value);
+      difficulty.disabled = archiveView;
+      const source = archiveView ? archives : entries;
+      const subsets = {playable:() => true,new:entry => entry.isNew,adapted:entry => Boolean(entry.deck.archive),
+        campus:entry => !entry.isNew,archives:() => true};
+      visible = source.filter(entry => subsets[group](entry) && (!style || entry.styles.includes(style)) &&
+        (archiveView || !difficulty.value || entry.deck.rank === difficulty.value) && matches(entry.text,query));
+      random.disabled = archiveView || !visible.length;
+      $("#bank-hint").textContent = archiveView
+        ? "Ces listes suivent les règles Edison de 2010. Pour jouer dans Omega en HAT, utilise une adaptation HAT ou vérifie la banlist et les limites de chaque carte."
+        : "Les fichiers .ydk se jouent dans YGO Omega avec HAT 01.04.2014. Les fiches adaptées indiquent leur liste de référence Edison.";
+      return visible;
+    }, items => `<div class="card-grid npc-grid">${items.map(entry => entry.archive ? archiveCard(entry.archive) : npcCard(entry.deck,"banque")).join("")}</div>`,12);
+    random.addEventListener("click",() => {
+      const chosen = visible[Math.floor(Math.random()*visible.length)];
+      if (chosen?.deck) window.location.hash = href("banque",chosen.deck.id);
+    });
+  }
+
   function npcCardList(rows) {
     return table(["Carte","Ex."],rows.map(([amount,name,cid]) => `<tr>
       <td>${neuron(cid,name)}</td>
@@ -767,8 +862,12 @@
     </tr>`).join(""));
   }
 
-  function npcDetail(deck) {
-    main.innerHTML = formatHead("pnj",deck.name) +
+  function npcDetail(deck,page = "pnj") {
+    const archive = bankArchives.get(deck.archive);
+    const back = page === "banque" ? action(href("banque"),"Retour à la banque HAT","ghost compact") :
+      deck.rank === "odd" ? action(href("pnj","insolites"),"Tous les insolites","secondary") :
+        action(href("pnj"),"Tous les PNJ","secondary");
+    main.innerHTML = formatHead(page,deck.name) +
       `<div class="panel npc-profile${deck.rank === "king" ? " royal-profile" : ""}"><div>
           <div class="tags">${tag(...npcLevels[deck.rank])}${tag(format.name)}</div>
           <h2>${escape(npcTheme(deck))}</h2>
@@ -778,8 +877,8 @@
           ${deck.finisher ? `<div class="notice"><strong>Le coup de grâce</strong><p>${escape(deck.finisher)}</p></div>` : ""}
           <div class="actions">
             ${deckDownload(deck.path,"Télécharger le deck .ydk","")}
-            ${deck.rank === "odd" ? action(href("pnj","insolites"),"Tous les insolites","secondary") :
-                action(href("pnj"),"Tous les PNJ","secondary")}
+            ${archive ? deckSource(archive,"Liste Edison sur YGOPRODeck") : ""}
+            ${back}
           </div>
         </div>${deck.art ? `<img src="assets/ace-${escape(deck.art)}.webp" alt="">` : ""}</div>
       <div class="grid two npc-deck-list">
@@ -834,6 +933,10 @@
       if (selectedDeck) npcDetail(selectedDeck);
       else if (child === "insolites") npcOddIndex();
       else npcIndex();
+    } else if (page === "banque") {
+      const deck = bankDecks.find(entry => entry.id === child);
+      if (deck) npcDetail(deck,"banque");
+      else bankIndex(child === "edison");
     } else if (page === "reserve") reservePage(child);
     else if (page === "carte") worldMap(child);
     else if (page === "generiques") genericIndex();

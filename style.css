@@ -359,3 +359,7 @@ details .detail-body{padding:0 1rem 1rem;color:var(--muted)}
 .npc-matchups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:1rem; }
 .npc-matchups strong,.npc-matchups .action { display:block; }
 .npc-matchups .action { width:max-content; max-width:100%; margin-top:.45rem; }
+.bank-actions { display:flex; flex-wrap:wrap; gap:.65rem; margin-bottom:1.15rem; }
+.bank-actions button:disabled { opacity:.5; cursor:not-allowed; }
+.bank-archive { border-top:2px solid #a68955; }
+.npc-tile .tags { margin:0; }
