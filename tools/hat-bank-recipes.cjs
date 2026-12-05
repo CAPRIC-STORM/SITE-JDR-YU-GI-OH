@@ -309,4 +309,5 @@ const decks = [
   },
 ];
 
-module.exports = {decks,archives};
+const wave2 = require("./hat-bank-wave2.cjs");
+module.exports = {decks:[...wave2.decks,...decks],archives:[...wave2.archives,...archives]};

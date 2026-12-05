@@ -92,6 +92,9 @@ def main():
         item.update(path=path, main=len(ids["main"]), extra=len(ids["extra"]), ace=[ace[2], ace[3]], cards=sections)
         bank.append(item)
 
+    for archive in archives.values():
+        if archive.get("hatDeck") and archive["hatDeck"] not in used_ids:
+            errors.append(f"{archive['id']}: missing related HAT deck {archive['hatDeck']}")
     if errors:
         raise SystemExit("\n".join(errors))
     downloads = {Path(deck["path"]).name: (ROOT / deck["path"]).read_bytes().replace(b"\r\n", b"\n")
@@ -100,6 +103,9 @@ def main():
     files["decks/hat/vesper-banque-hat.zip"] = zip_decks(downloads)
     new = {Path(deck["path"]).name: files[deck["path"]] for deck in bank}
     files["decks/hat/vesper-nouveautes-hat.zip"] = zip_decks(new)
+    latest_wave = max((deck.get("wave", 1) for deck in bank), default=1)
+    latest = {Path(deck["path"]).name: files[deck["path"]] for deck in bank if deck.get("wave", 1) == latest_wave}
+    files["decks/hat/vesper-derniere-vague-hat.zip"] = zip_decks(latest)
     data = dict(decks=bank, archives=list(archives.values()))
     files["hat-bank.js"] = ("window.VESPER_HAT_BANK=" + json.dumps(
         data, ensure_ascii=False, separators=(",", ":")) + ";\n").encode("utf-8")
