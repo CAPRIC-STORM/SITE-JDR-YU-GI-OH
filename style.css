@@ -363,3 +363,17 @@ details .detail-body{padding:0 1rem 1rem;color:var(--muted)}
 .bank-actions button:disabled { opacity:.5; cursor:not-allowed; }
 .bank-archive { border-top:2px solid #a68955; }
 .npc-tile .tags { margin:0; }
+.lesson-notice,.lesson-drill { margin:0 0 1.2rem; border-color:#536967; }
+.lesson-notice h2,.lesson-drill h2 { color:var(--mint); margin-bottom:.35rem; }
+.lesson-drill .lesson-time { margin-bottom:.45rem; }
+.lesson-section { margin:1.6rem 0 2rem; }
+.lesson-week { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:.7rem; }
+.lesson-day { padding:.85rem; min-width:0; }
+.lesson-day h3 { color:var(--gold); margin-bottom:.6rem; }
+.lesson-day ul { list-style:none; padding:0; margin:0; }
+.lesson-day li { padding:.55rem 0; border-top:1px solid var(--line); }
+.lesson-slot { display:grid; gap:.2rem; text-decoration:none; }
+.lesson-slot:hover strong,.lesson-slot[aria-current] strong { color:var(--mint); text-decoration:underline; }
+.lesson-time { color:var(--muted); font-size:.88rem; font-variant-numeric:tabular-nums; }
+.lesson-place { display:inline-block; margin-top:.18rem; color:var(--muted); font-size:.82rem; }
+.tutorial-link { color:var(--mint); }

@@ -11,7 +11,7 @@
   const genericCards = allCards.filter(card => !card.families.length);
   const NF = new Intl.NumberFormat("fr");
   const format = {name:"HAT", native:"HAT 01.04.2014", caption:"HAT · Été 2014"};
-  const pages = {archetypes:"Archétypes", pnj:"Decks PNJ", banque:"Banque HAT", reserve:"Réserve de départ", generiques:"Récompenses MJ", regles:"Règles", banlist:"Restrictions", attributions:"Attributions"};
+  const pages = {archetypes:"Archétypes", pnj:"Decks PNJ", banque:"Banque HAT", cours:"Cours", reserve:"Réserve de départ", generiques:"Récompenses MJ", regles:"Règles", banlist:"Restrictions", attributions:"Attributions"};
   const $ = selector => main.querySelector(selector);
   const escape = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   const normalize = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/’/g,"'").trim();
@@ -97,7 +97,7 @@
       <div class="hero-stamp"><b>◆</b> Les Échos du Voile</div></section>
       <section class="home-section npc-home"><div><h2>Jouer à Vesper</h2>
         <p>Dans YGO Omega, sélectionne <strong>${format.native}</strong>. Les decks du campus et des Sept Rois sont prêts à importer.</p></div>
-        <div class="actions">${action(href("regles"),"Règles du duel")}${action(href("banlist"),"Banlist HAT","secondary")}</div></section>
+        <div class="actions">${action(href("cours"),"Cours et cartes tutoriels")}${action(href("regles"),"Règles du duel","secondary")}</div></section>
       <section class="home-section"><div class="section-head"><h2>La règle de Vesper</h2></div>
       <div class="grid three">
         <article class="panel"><h3>Ta famille</h3><p>Toutes les cartes légales de ton archétype sont accessibles dès que tu le choisis.</p></article>
@@ -175,13 +175,21 @@
   function cardTable(items,showStatus) {
     return table(["Carte","Type","Limite",...(showStatus ? ["Statut"] : [])],items.map(card => {
       const reason = cardReason(card);
-      return `<tr><td>${cardName(card)}</td><td class="cell-nowrap">${escape(card.type)}<small>${card.extra ? "Extra Deck" : "Main Deck"}</small></td>
+      return `<tr><td>${cardName(card)}${tutorialLink(card)}</td><td class="cell-nowrap">${escape(card.type)}<small>${card.extra ? "Extra Deck" : "Main Deck"}</small></td>
         <td class="cell-nowrap">${cap(card)}</td>
         ${showStatus ? `<td>${reason ? tag("Indisponible","warn") + `<small>${escape(reason)}</small>` : tag("Disponible","good")}</td>` : ""}</tr>`;
     }).join(""));
   }
 
   const campus = window.VESPER_CAMPUS;
+  const lessonsById = new Map(campus.lessons.map(lesson => [lesson.id,lesson]));
+  const cardsByEnglishName = new Map(allCards.map(card => [card.en,card]));
+  const tutorials = campus.lessons.flatMap(lesson => lesson.cards.flatMap(name => {
+    const card = cardsByEnglishName.get(name);
+    return card?.hatCap ? [{card,lesson}] : [];
+  }));
+  const tutorialsByCard = new Map(tutorials.map(entry => [entry.card.id,entry.lesson]));
+  const tutorialsByCid = new Map(tutorials.map(entry => [entry.card.cid,entry.lesson]));
   const genericByEnglishName = new Map(genericCards.map(card => [card.en,card]));
   const reserveMax = { Early:2, Inter:1 };
   const interTotal = 4;
@@ -191,6 +199,11 @@
   };
   const useChoices = entries => [["","Tous les besoins"],...Object.entries(campus.cardUses)
     .filter(([use]) => entries.some(entry => entry.uses.includes(use)))];
+
+  function tutorialLink(card) {
+    const lesson = tutorialsByCard.get(card.id);
+    return lesson ? `<small><a class="tutorial-link" href="${href("cours",lesson.id)}">Carte tuto · ${escape(lesson.title)}</a></small>` : "";
+  }
 
   function reserveCards() {
     return Object.entries(campus.reserve).flatMap(([tier,entries]) => entries.flatMap(([name,role,reason,use]) => {
@@ -338,7 +351,7 @@
     }, items => {
       const columns = ["Carte","Rôle","Mon choix"];
       const rows = items.map(({card,tier,role,reason,limit}) => `<tr>
-        <td>${cardName(card)}<small>${card.type}</small></td>
+        <td>${cardName(card)}<small>${card.type}</small>${tutorialLink(card)}</td>
         <td>${tag(tier,tier === "Early" ? "good" : "gold")} <strong>${escape(role)}</strong><small>${escape(reason)}</small></td>
         <td><select class="pick-control" data-pick="${card.id}" aria-label="Quantité · ${escape(card.fr)}" ${family ? "" : "disabled"}>
           ${Array.from({length:limit + 1},(_,value) => `<option value="${value}"${value === (picks.get(card.id) || 0) ? " selected" : ""}>${value}</option>`).join("")}
@@ -456,7 +469,7 @@
         const detail = reason ? `<small>${escape(reason)}</small>` : "";
         const award = restriction ? tag("Non attribuable","warn") + `<small>${escape(restriction)}</small>`
           : action(href("attributions",String(card.id)),"Préparer l’attribution","secondary compact");
-        return `<tr><td>${cardName(card)}${detail}</td>
+        return `<tr><td>${cardName(card)}${detail}${tutorialLink(card)}</td>
           <td class="cell-nowrap">${escape(card.type)}<small>${card.extra ? "Extra Deck" : "Main Deck"}</small></td>
           <td class="cell-nowrap">${cap(card)}</td><td>${award}</td></tr>`;
       }).join(""));
@@ -487,8 +500,9 @@
       <article class="panel"><h3>Les cartes de ton personnage</h3>
       <ol><li>Choisis un archétype du catalogue. Toutes les cartes légales de sa fiche sont accessibles immédiatement.</li>
       <li>Si ta famille ne peut pas remplir 40 places, choisis des cartes Early et Inter de la réserve pour compléter ton Main Deck jusqu’à 40 cartes. Garde des cartes de ta famille dans le deck.</li>
-      <li>Le MJ peut offrir un exemplaire en RP à l’issue d’un duel. Tu peux jouer jusqu’à six exemplaires reçus en RP dans le Main et l’Extra Deck et les utiliser à la place de cartes de réserve. Aucun achat en RP. Le plafond par nom suit la banlist d’avril.</li></ol>
-      <div class="actions">${action(href("reserve"),"Ouvrir la réserve de départ","compact")}${action(href("generiques"),"Consulter les récompenses","secondary compact")}</div></article></div>
+      <li>Le MJ peut offrir un exemplaire en RP à l’issue d’un duel ou après un exercice de cours. Tu peux jouer jusqu’à six exemplaires reçus en RP dans le Main et l’Extra Deck et les utiliser à la place de cartes de réserve. Aucun achat en RP. Le plafond par nom suit la banlist d’avril.</li>
+      <li>Une carte tuto remise en cours est utilisable même si elle est liée à une autre famille. La remise donne accès à la carte apprise.</li></ol>
+      <div class="actions">${action(href("reserve"),"Ouvrir la réserve de départ","compact")}${action(href("generiques"),"Consulter les récompenses","secondary compact")}${action(href("cours"),"Voir les cours","secondary compact")}</div></article></div>
       <div class="panel subhead"><h3>Préparer ton premier deck HAT</h3>
         <ol>
           <li>Commence par les cartes de ta famille que tu veux piocher dès le premier tour et la carte signature que tu veux sortir.</li>
@@ -501,10 +515,14 @@
 
   function awards(requestedCard) {
     const key = "duel-academy-vesper-grants-v1";
-    const eligible = genericCards.filter(card => !cardReason(card,true));
-    const eligibleByName = new Map(eligible.flatMap(card => [
-      [normalize(card.fr),card],[normalize(card.en),card],[String(card.id),card]
+    const eligible = {
+      duel:genericCards.filter(card => !cardReason(card,true)),
+      cours:tutorials.map(entry => entry.card)
+    };
+    const eligibleByName = Object.fromEntries(Object.entries(eligible).map(([kind,list]) => [kind,
+      new Map(list.flatMap(card => [[normalize(card.fr),card],[normalize(card.en),card],[String(card.id),card]]))
     ]));
+    const requestedCourseCard = /^cours-(\d+)$/.exec(requestedCard);
     const read = () => {
       try {
         const entries = JSON.parse(localStorage.getItem(key));
@@ -515,10 +533,12 @@
     };
     const groups = [["current","Registre HAT"],["previous","Archive Vesper"]];
     main.innerHTML = formatHead("attributions","Attributions du MJ","Les récompenses sont enregistrées dans ce navigateur. Utilise l’export texte pour les garder ou les partager sur Roll20.") +
-      `<p class="catalog-hint">${action(href("generiques"),"Choisir une récompense","secondary compact")}</p>
+      `<p class="catalog-hint">${action(href("generiques"),"Choisir une récompense de duel","secondary compact")}
+      ${action(href("cours"),"Voir les cartes tutos","secondary compact")}</p>
       <form id="award-form" class="panel">
-      <div class="form-row"><label class="field">Personnage<input name="player" required maxlength="80"></label>
-      <label class="field">Référence du duel<input name="reference" required maxlength="100"></label>
+      <div class="form-row"><label class="field">Origine<select name="kind"><option value="duel">Duel</option><option value="cours">Cours</option></select></label>
+      <label class="field">Personnage<input name="player" required maxlength="80"></label>
+      <label class="field"><span id="award-reference-label">Référence du duel</span><input name="reference" required maxlength="100"></label>
       <label class="field wide">Carte remise<input name="card" list="eligible-cards" required autocomplete="off" placeholder="Nom FR, EN ou passcode"></label>
       <datalist id="eligible-cards"></datalist></div>
       <div class="form-row"><label class="field wide">Note RP<input name="note" maxlength="250"></label>
@@ -526,45 +546,68 @@
       <p id="award-status" role="status" class="meta"></p></form>
       <div class="catalog-toolbar subhead">${select("award-view","Afficher",groups)}<button type="button" class="action secondary compact" id="award-export">Exporter le registre</button></div><div id="award-table"></div>`;
     const form = $("#award-form");
-    form.elements.card.value = eligibleByName.get(requestedCard)?.fr || "";
+    const kindSelect = form.elements.kind;
+    const initialCard = requestedCourseCard
+      ? eligibleByName.cours.get(requestedCourseCard[1]) : eligibleByName.duel.get(requestedCard);
+    if (initialCard) form.elements.card.value = initialCard.fr;
+    if (requestedCourseCard) {
+      kindSelect.value = "cours";
+      if (initialCard) form.elements.reference.value = tutorialsByCard.get(initialCard.id).title;
+    }
     const status = $("#award-status");
     const records = view => read().filter(entry => entry?.card && (view === "previous" ? !entry.mode : entry.mode === "hat"));
     const displayed = () => records($("#award-view").value);
     const displayCard = entry => cards.get(entry.card)?.fr || entry.cardName || String(entry.card);
+    const displayReference = entry => entry.kind === "cours" ? "Cours · " + entry.reference : entry.reference;
+
+    function setAwardKind() {
+      $("#award-reference-label").textContent = kindSelect.value === "cours" ? "Référence du cours" : "Référence du duel";
+      $("#eligible-cards").replaceChildren();
+    }
 
     function draw() {
       const items = displayed().reverse();
       $("#award-export").disabled = !items.length;
-      $("#award-table").innerHTML = items.length ? table(["Duel","Personnage","Carte remise","Note RP"],items.map(entry =>
-        `<tr><td>${escape(entry.reference)}</td><td>${escape(entry.player)}</td><td>1× ${escape(displayCard(entry))}</td><td>${escape(entry.note)}</td></tr>`).join("")) :
+      $("#award-table").innerHTML = items.length ? table(["Duel ou cours","Personnage","Carte remise","Note RP"],items.map(entry =>
+        `<tr><td>${escape(displayReference(entry))}</td><td>${escape(entry.player)}</td><td>1× ${escape(displayCard(entry))}</td><td>${escape(entry.note)}</td></tr>`).join("")) :
         `<p class="panel">Aucune attribution dans ce registre.</p>`;
     }
 
+    kindSelect.addEventListener("change",setAwardKind);
     form.elements.card.addEventListener("input",() => {
       const query = normalize(form.elements.card.value);
-      $("#eligible-cards").innerHTML = query.length >= 2 ? eligible.filter(card => matches(cardSearch(card),query)).slice(0,12)
+      $("#eligible-cards").innerHTML = query.length >= 2 ? eligible[kindSelect.value].filter(card => matches(cardSearch(card),query)).slice(0,12)
         .map(card => `<option value="${escape(card.fr)}">${escape(card.en)}</option>`).join("") : "";
     });
 
     form.addEventListener("submit",event => {
       event.preventDefault();
       const formData = new FormData(form);
+      const kind = kindSelect.value;
       const player = formData.get("player").trim();
       const reference = formData.get("reference").trim();
-      const card = eligibleByName.get(normalize(formData.get("card")));
+      const card = eligibleByName[kind].get(normalize(formData.get("card")));
       const note = formData.get("note").trim();
       if (!player || !reference || !card) {
-        status.textContent = "Renseigne le personnage, le duel et le nom exact d’une carte attribuable.";
+        status.textContent = kind === "cours" ? "Renseigne le personnage, le cours et le nom exact d’une carte tuto." :
+          "Renseigne le personnage, le duel et le nom exact d’une carte attribuable.";
         return;
       }
       try {
         const saved = read();
-        if (saved.some(entry => entry?.mode === "hat" && normalize(entry.player) === normalize(player) && normalize(entry.reference) === normalize(reference))) {
-          status.textContent = "Une récompense est déjà enregistrée pour ce personnage et ce duel.";
+        if (saved.some(entry => entry?.mode === "hat" && (entry.kind || "duel") === kind &&
+            normalize(entry.player) === normalize(player) && normalize(entry.reference) === normalize(reference))) {
+          status.textContent = "Une récompense est déjà enregistrée pour ce personnage et cette référence.";
           return;
         }
-        localStorage.setItem(key,JSON.stringify([...saved,{mode:"hat",player,reference,card:card.id,cardName:card.fr,note}]));
+        localStorage.setItem(key,JSON.stringify([...saved,{mode:"hat",kind,player,reference,card:card.id,cardName:card.fr,note}]));
         form.reset();
+        if (kind === "cours") {
+          kindSelect.value = kind;
+          form.elements.reference.value = reference;
+          form.elements.card.value = card.fr;
+        }
+        setAwardKind();
         $("#award-view").value = "current";
         status.textContent = "Récompense enregistrée.";
         draw();
@@ -574,7 +617,7 @@
     });
     $("#award-view").addEventListener("change",draw);
     $("#award-export").addEventListener("click",() => {
-      const lines = displayed().map(entry => [entry.reference,entry.player,"1× " + displayCard(entry),entry.note].filter(Boolean).join(" · "));
+      const lines = displayed().map(entry => [displayReference(entry),entry.player,"1× " + displayCard(entry),entry.note].filter(Boolean).join(" · "));
       const url = URL.createObjectURL(new Blob([lines.join("\n") + "\n"],{type:"text/plain;charset=utf-8"}));
       const link = document.createElement("a");
       link.href = url;
@@ -584,6 +627,7 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url),1000);
     });
+    setAwardKind();
     draw();
   }
 
@@ -624,7 +668,10 @@
         </a><div class="place-caption">
           <h2>${escape(place.name)}</h2>
           ${place.view ? tag(place.view) : ""}
-          <button type="button" class="action ghost compact back-to-island">Retour aux repères</button>
+          <div class="actions">
+            ${place.id === "academie" || campus.lessons.some(lesson => lesson.place === place.id) ? action(href("cours"),"Emploi du temps des cours","secondary compact") : ""}
+            <button type="button" class="action ghost compact back-to-island">Retour aux repères</button>
+          </div>
         </div>`;
     }
     map.addEventListener("click",event => {
@@ -659,6 +706,79 @@
     synchro:"Synchro", fusion:"Fusion", xyz:"Xyz", ritual:"Rituel",
     tribute:"Sacrifice et gros monstres", control:"Contrôle et pièges", combat:"Combat et pression"
   };
+
+  function lessonsPage(requestedLesson) {
+    const places = new Map(campus.locations.map(place => [place.id,place]));
+    const placeName = lesson => {
+      const place = places.get(lesson.place);
+      return place.view ? place.name + " · " + place.view : place.name;
+    };
+    const timetable = Map.groupBy(campus.lessons,lesson => lesson.day);
+    const appearances = new Map();
+    for (const deck of bankDecks) {
+      const distinct = new Set([...deck.cards.main,...deck.cards.extra].map(([, , cid]) => cid));
+      for (const cid of distinct) appearances.set(cid,(appearances.get(cid) || 0) + 1);
+    }
+    const catalogue = tutorials.map(({card,lesson}) => ({
+      card,lesson,count:appearances.get(card.cid) || 0,
+      text:normalize([cardSearch(card),lesson.title,lesson.day,placeName(lesson)].join(" "))
+    })).sort((a,b) => b.count - a.count || a.card.fr.localeCompare(b.card.fr,"fr"));
+
+    main.innerHTML = formatHead("cours","Cours de la Duel Academy",
+      "Les élèves apprennent avec les mêmes cartes pendant les cours. Voilà pourquoi Utopie, Cowboy Gagaga et le Typhon se retrouvent dans tant de decks à Vesper.") +
+      `<aside class="panel lesson-notice"><h2>Gagner une carte tuto</h2>
+        <p>Fais l’exercice en RP, avec un deck de prêt au besoin. Le MJ remet un exemplaire d’une carte de ce cours. Un élève de n’importe quel archétype peut jouer la carte remise, dans la limite HAT et du plafond de six cartes reçues en RP.</p>
+      </aside>
+      <section id="lesson-drill" class="panel lesson-drill" hidden></section>
+      <section class="lesson-section" aria-labelledby="timetable-title">
+        <header class="section-head"><h2 id="timetable-title">Emploi du temps de l’Académie</h2></header>
+        <div class="lesson-week">${[...timetable].map(([day,slots]) => `<section class="panel lesson-day">
+          <h3>${escape(day)}</h3>
+          <ul>${slots.map(lesson => `<li>
+            <a class="lesson-slot" data-lesson="${escape(lesson.id)}" href="${href("cours",lesson.id)}">
+              <span class="lesson-time">${escape(lesson.time)}</span><strong>${escape(lesson.title)}</strong>
+            </a>
+            <a class="lesson-place" href="#carte/${escape(lesson.place)}">${escape(placeName(lesson))}</a>
+          </li>`).join("")}</ul></section>`).join("")}</div>
+      </section>
+      <section class="lesson-section" aria-labelledby="tutorial-title">
+        <h2 id="tutorial-title">Cartes tutos de l’école</h2>
+        <p class="catalog-hint">Le compteur indique dans combien des ${bankDecks.length} decks HAT apparaît chaque carte. Il compte une seule présence par deck, même si la liste la joue en plusieurs exemplaires.</p>
+        <div class="form-row" id="filters">
+          ${search("Chercher une carte tuto","Carte, cours, jour ou lieu")}
+          ${select("lesson-filter","Cours",[["","Tous les cours"], ...campus.lessons.map(lesson => [lesson.id,lesson.title])])}
+        </div>${results}
+      </section>`;
+    const filter = $("#lesson-filter");
+    const drill = $("#lesson-drill");
+    filter.value = lessonsById.has(requestedLesson) ? requestedLesson : "";
+    function showExercise() {
+      const lesson = lessonsById.get(filter.value);
+      for (const link of main.querySelectorAll("[data-lesson]")) {
+        if (link.dataset.lesson === lesson?.id) link.setAttribute("aria-current","true");
+        else link.removeAttribute("aria-current");
+      }
+      drill.hidden = !lesson;
+      drill.innerHTML = lesson ? `<h2>${escape(lesson.title)}</h2>
+        <p class="lesson-time">${escape(lesson.day)} · ${escape(lesson.time)} · <a href="#carte/${escape(lesson.place)}">${escape(placeName(lesson))}</a></p>
+        <p>${escape(lesson.exercise)}</p>` : "";
+    }
+    catalogueControls(() => {
+      const query = normalize($("#search").value);
+      return catalogue.filter(entry => (!filter.value || entry.lesson.id === filter.value) && matches(entry.text,query));
+    }, items => table(["Carte","Type / limite HAT","Présences","Cours"],items.map(({card,lesson,count}) => `<tr>
+      <td>${cardName(card)}</td><td>${escape(card.type)}<small>${cap(card)}</small></td>
+      <td class="cell-nowrap"><strong>${count} / ${bankDecks.length}</strong></td>
+      <td><a href="${href("cours",lesson.id)}">${escape(lesson.title)}</a>
+        <small>${escape(lesson.day)} · ${escape(lesson.time)} · ${escape(placeName(lesson))}</small>
+        ${action(href("attributions","cours-"+card.id),"Noter l’obtention","ghost compact")}</td>
+    </tr>`).join("")),16);
+    filter.addEventListener("change",() => {
+      history.replaceState(null,"",href("cours",filter.value));
+      showExercise();
+    });
+    showExercise();
+  }
   const npcLevels = {
     early:["Early","good"],
     inter:["Inter","soft"],
@@ -863,7 +983,7 @@
 
   function npcCardList(rows) {
     return table(["Carte","Ex."],rows.map(([amount,name,cid]) => `<tr>
-      <td>${neuron(cid,name)}</td>
+      <td>${neuron(cid,name)}${tutorialsByCid.has(cid) ? `<small><a class="tutorial-link" href="${href("cours",tutorialsByCid.get(cid).id)}">Carte tuto</a></small>` : ""}</td>
       <td>${amount}</td>
     </tr>`).join(""));
   }
@@ -943,7 +1063,8 @@
       const deck = bankDecks.find(entry => entry.id === child);
       if (deck) npcDetail(deck,"banque");
       else bankIndex(child);
-    } else if (page === "reserve") reservePage(child);
+    } else if (page === "cours") lessonsPage(child);
+    else if (page === "reserve") reservePage(child);
     else if (page === "carte") worldMap(child);
     else if (page === "generiques") genericIndex();
     else if (page === "banlist") restrictions();
