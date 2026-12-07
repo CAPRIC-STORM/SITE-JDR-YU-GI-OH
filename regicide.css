@@ -50,3 +50,23 @@
 @media(max-width:720px){.reg-shell{width:calc(100% - 1.5rem)}.reg-gate{grid-template-columns:1fr}.reg-gate-art{min-height:255px}.reg-phases{grid-template-columns:1fr}.reg-facts>div{padding:.7rem}.reg-facts strong{font-size:1.35rem}.reg-facts span{font-size:.84rem}.reg-kicker{font-size:.68rem}}
 @media(max-width:360px){.reg-facts{grid-template-columns:1fr}}
 .regicide [hidden]{display:none}
+
+.regicide{--board-accent:#8fe1ef;--board-glow:#39565f}
+.regicide[data-arc="couronnes"]{--board-accent:#f1c673;--board-glow:#633b37}
+.regicide[data-arc="ombre"]{--board-accent:#d6b0ff;--board-glow:#56356e}
+.regicide .reg-board-jump{background:var(--board-accent);color:#1b1321}
+.regicide .reg-board-jump:hover{background:var(--ink)}
+.reg-board{border:1px solid var(--board-glow);border-top:2px solid var(--board-accent);border-radius:12px;overflow:hidden;background:#181321;scroll-margin-top:1.25rem;box-shadow:0 18px 38px #0a07165c}
+.reg-board-head{padding:clamp(1.1rem,3vw,2rem) clamp(1rem,4vw,2.2rem);background:radial-gradient(ellipse at 90% 0%,var(--board-glow),transparent 66%),linear-gradient(140deg,#241b30,#1a1424);position:relative;isolation:isolate}
+.reg-board-head::after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 5px,#110a1c30 5px 6px);pointer-events:none}
+.reg-board-head h2{color:var(--board-accent);margin:0 0 .35rem;font-size:clamp(2rem,5vw,3.7rem);overflow-wrap:anywhere}
+.reg-board-head p,.reg-board-tools p{color:var(--muted);font-size:.9rem}
+.reg-board-view{margin:0 clamp(.6rem,2.8vw,1.65rem);overflow:auto;border:1px solid #443954;border-radius:8px;background:#262626;scrollbar-color:var(--board-glow) #1d1727}
+.reg-board-view:focus-visible{outline:2px solid var(--board-accent);outline-offset:3px}
+.reg-board-frame{display:block;width:100%;min-width:1050px;height:495px;border:0;color-scheme:dark}
+.regicide[data-arc="couronnes"] .reg-board-frame{min-width:420px;height:900px}
+.regicide[data-arc="ombre"] .reg-board-frame{min-width:950px;height:555px}
+.reg-board-tools{display:flex;align-items:center;justify-content:flex-end;gap:.8rem;padding:.75rem clamp(.6rem,2.8vw,1.65rem)}
+.reg-board-tools .action{flex-shrink:0}
+.reg-board-mobile{display:none;margin:0 auto 0 0}
+@media(max-width:720px){.reg-board-tools{justify-content:space-between;flex-wrap:wrap}.reg-board-mobile{display:block}}
