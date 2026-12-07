@@ -826,7 +826,7 @@
           <p><strong>Initiation · Early</strong> Un dragon facile à reconnaître, des coups lisibles et des retours du Cimetière. ${action(href("pnj","le-dragon-du-parvis"),"Yeux Bleus","ghost compact")}</p>
           <p><strong>Rival · Inter</strong> Une menace qui renvoie des cartes et oblige à choisir le bon moment pour jouer. ${action(href("pnj","les-horloges-du-ciel"),"Constellée","ghost compact")}</p>
           <p><strong>Duel surprise · Insolite</strong> Un adversaire qui assemble cinq machines pour sortir son dragon. ${action(href("pnj","cinq-pieces-et-un-dragon"),"V–W–X–Y–Z","ghost compact")}</p>
-          <p><strong>Final · Roi</strong> Un duel où il faut lire les cartes posées et réfléchir avant d’attaquer. ${action(href("pnj","arsenal-sous-scelles"),"Mains–Artéfacts–Traptrix","ghost compact")}</p>
+          <p><strong>Final · Exemple HAT</strong> Un duel où il faut lire les cartes posées et réfléchir avant d’attaquer. ${action(href("pnj","arsenal-sous-scelles"),"Mains–Artéfacts–Traptrix","ghost compact")}</p>
         </div>
       </details>
       <div class="npc-odd-banner">
@@ -839,8 +839,8 @@
       </div>
       <section class="npc-section">
         <header class="npc-section-head royal-section-head"><div>
-          <h2>Les Sept Rois</h2><p>Les champions de l’Académie. Des moteurs plus denses, plusieurs façons de reprendre le terrain et des cartes signature autour desquelles construire le duel.</p>
-        </div>${deckDownload(npcPack("rois"),"Les Sept Rois · ZIP","", "Télécharger les 7 decks des Rois en " + format.name)}</header>
+          <h2>Les Sept Rois</h2><p>Sept listes de démonstration en HAT pour des adversaires d’élite. Les MJ choisissent librement le deck de chaque Roi selon son thème et le duel.</p>
+        </div>${deckDownload(npcPack("rois"),"Modèles HAT · ZIP","", "Télécharger les 7 decks des Rois en " + format.name)}</header>
         <div class="card-grid npc-grid">${group("king")}</div>
       </section>
       <section class="npc-section">

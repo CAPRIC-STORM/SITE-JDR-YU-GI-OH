@@ -1,0 +1,52 @@
+.regicide{min-height:100vh;background:radial-gradient(ellipse at 13% 15%,#48233e 0,transparent 43rem),#130e1a}
+.reg-shell{width:min(1120px,calc(100% - 3rem));margin-inline:auto}
+.reg-top{border-bottom:1px solid var(--line);background:#160f1c}
+.reg-nav{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:75px}
+.reg-kicker{color:var(--gold);font:700 .75rem/1.45 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.reg-gate{display:grid;grid-template-columns:1.35fr 1fr;margin:clamp(2rem,7vw,6rem) 0;min-height:440px;border:1px solid #654754;border-radius:12px;overflow:hidden}
+.reg-gate-art,.reg-hero{position:relative;isolation:isolate;display:grid;align-items:end;background:#2d2034;overflow:hidden}
+.reg-gate-art::before,.reg-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#191020 8%,#1d142a61 62%,#1d142a18),var(--reg-scene,url("assets/campus/salle-de-duel.webp")) center/cover}
+.reg-gate-art>div,.reg-hero>div{padding:clamp(1.4rem,5vw,4.2rem)}
+.reg-gate h1,.reg-hero h1{font-size:clamp(3.6rem,9vw,7.8rem);line-height:.86;max-width:10ch;letter-spacing:-.015em;margin-top:.5rem}
+.reg-lock{align-self:center;padding:clamp(1.3rem,4vw,3rem)}
+.reg-lock h2{font-size:clamp(1.8rem,4vw,2.85rem)}
+.reg-lock label{display:block;margin:1.25rem 0 .35rem;font-weight:700}
+.reg-lock input{width:100%;display:block;background:#15101c;color:var(--ink);border:1px solid #79607b;border-radius:5px;min-height:45px;padding:.65rem .75rem;margin-bottom:.8rem}
+.reg-lock #hint,.reg-feedback,.reg-prose p{color:var(--muted)}
+.reg-feedback{min-height:1.5em;margin-top:.7rem}
+.reg-lock #hint{margin-top:.45rem}
+.reg-hero{min-height:350px;border:1px solid #654754;border-radius:12px;margin-top:2rem}
+.reg-hero h1{max-width:12ch}
+.reg-hero .reg-intro{max-width:49ch;margin-top:1rem;font-size:1.08rem}
+.reg-hero .reg-utilities{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-top:1.2rem}
+.reg-utilities p{margin:0;color:var(--muted);font-size:.87rem}
+.reg-facts,.reg-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin-top:1rem}
+.reg-facts>div,.reg-phases>article{padding:.9rem 1.1rem;border:1px solid var(--line);border-radius:8px;background:#1d1727}
+.reg-facts strong,.reg-facts span{display:block}
+.reg-facts strong{font-family:var(--display);font-size:1.85rem;color:var(--gold);line-height:1.06}
+.reg-facts span,.reg-phases p{color:var(--muted)}
+.reg-phases p{margin-top:.55rem}
+.reg-section{margin:2.1rem 0}
+.reg-section h2{font-size:clamp(2rem,4.5vw,3rem);margin-bottom:.75rem}
+.reg-section h3{font-size:1.6rem}
+.reg-section ul{margin:0;padding-left:1.35rem}
+.reg-section li+li{margin-top:.6rem}
+.reg-prose{padding:1.25rem;border:1px solid var(--line);border-radius:8px;background:#1d1727}
+.reg-prose+.reg-prose{margin-top:.8rem}
+.reg-brief>p+p{margin-top:.75rem}
+.reg-brief>p,.reg-brief>ol{margin-bottom:.8rem}
+.reg-brief a,.reg-source a{color:var(--gold);overflow-wrap:anywhere}
+.reg-template,.reg-deck{padding:.8rem 1rem;margin:.65rem 0;border:1px solid var(--line);border-radius:8px;background:#1e1729}
+.reg-template summary,.reg-deck summary{cursor:pointer;color:var(--gold);font-weight:700}
+.reg-template pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:.65rem 0 0}
+.reg-deck[open] summary{margin-bottom:.75rem}
+.reg-deck p{margin:.65rem 0}
+.reg-cardlist{column-width:17rem;column-gap:2rem;margin:.55rem 0 1rem;padding-left:1.4rem}
+.reg-cardlist li{break-inside:avoid}
+.reg-cardlist small{color:var(--mint)}
+.reg-source{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.8rem;padding-bottom:2.5rem}
+.regicide[data-arc="couronnes"]{--reg-scene:url("assets/campus/academie-interieur.webp")}
+.regicide[data-arc="ombre"]{--reg-scene:url("assets/campus/simulateur.webp")}
+@media(max-width:720px){.reg-shell{width:calc(100% - 1.5rem)}.reg-gate{grid-template-columns:1fr}.reg-gate-art{min-height:255px}.reg-phases{grid-template-columns:1fr}.reg-facts>div{padding:.7rem}.reg-facts strong{font-size:1.35rem}.reg-facts span{font-size:.84rem}.reg-kicker{font-size:.68rem}}
+@media(max-width:360px){.reg-facts{grid-template-columns:1fr}}
+.regicide [hidden]{display:none}

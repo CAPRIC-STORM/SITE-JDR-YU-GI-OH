@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#17101f">
+  <title>Le Régicide — Duel Academy</title>
+  <link rel="icon" href="assets/crest.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="regicide.css">
+  <script defer src="regicide.js"></script>
+</head>
+<body class="regicide">
+  <a class="skip" href="#dossier">Aller au dossier</a>
+  <header class="reg-top">
+    <div class="reg-shell reg-nav">
+      <a class="brand" href="./" aria-label="Retour à la Duel Academy"><span class="crest" aria-hidden="true"><i></i></span><span>DUEL ACADEMY<small>ÎLE DE VESPER</small></span></a>
+      <span id="act" class="reg-kicker"></span>
+    </div>
+  </header>
+  <main class="reg-shell" id="dossier">
+    <section id="gate" class="reg-gate">
+      <div class="reg-gate-art">
+        <div>
+          <p class="reg-kicker">Dossier scellé</p>
+          <h1 id="gate-title">Le Régicide</h1>
+        </div>
+      </div>
+      <form id="unlock" class="reg-lock">
+        <h2 id="form-title">Entrer dans l’arc</h2>
+        <p id="hint">Saisis la phrase transmise par les MJ à l’ouverture.</p>
+        <label for="phrase">Phrase d’accès</label>
+        <input id="phrase" name="phrase" type="password" required autocomplete="off" spellcheck="false" aria-describedby="hint">
+        <button class="action" type="submit">Ouvrir le dossier</button>
+        <p id="feedback" class="reg-feedback" role="status"></p>
+      </form>
+    </section>
+    <div id="content" hidden></div>
+    <noscript><p class="panel">Active JavaScript pour ouvrir le dossier dans ton navigateur.</p></noscript>
+  </main>
+</body>
+</html>
