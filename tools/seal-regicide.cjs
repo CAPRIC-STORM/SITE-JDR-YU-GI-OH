@@ -77,8 +77,6 @@ const codes = fs.existsSync(codesPath) ? load(codesPath) : Object.fromEntries(na
 const phrases = names.flatMap(name => roles.map(role => codes[name]?.[role]));
 assert(phrases.every(phrase => typeof phrase === "string" && phrase.length >= 20) &&
   new Set(phrases).size === phrases.length, "Use a long, different phrase per arc and role.");
-const linksPath = path.join(privateDir, "challonge.json");
-const links = fs.existsSync(linksPath) ? load(linksPath) : {};
 const royalDecks = ranks.map(buildDeck).sort((a,b) => b.rank - a.rank);
 assert.deepEqual(royalDecks.map(deck => deck.rank), [7,6,5,4,3,2,1]);
 const portal = "https://capric-storm.github.io/SITE-JDR-YU-GI-OH/regicide.html";
@@ -89,24 +87,18 @@ fs.mkdirSync(privateDecks, {recursive:true});
 fs.writeFileSync(codesPath, JSON.stringify(codes, null, 2) + "\n");
 fs.writeFileSync(path.join(privateDir, "cartes-verifiees.json"), JSON.stringify({data:[...used.values()]}) + "\n");
 const accessGuide = ["LE RÉGICIDE — ACCÈS PRIVÉS", "", "À garder entre MJ. Donne seulement le lien et la phrase joueur de l’acte ouvert.",
-  "Les codes du portail déchiffrent les dossiers. Pour modifier un tournoi, les MJ se connectent à leurs propres comptes Challonge.",
+  "La phrase MJ donne accès au tableau modifiable sur le site. Le navigateur sauvegarde vos résultats sur cet appareil.",
+  "Copie le lien des résultats pour mettre les joueurs à jour. Copie le lien de reprise MJ pour passer le tableau au co-MJ.",
   ""];
 for (const [index, name] of names.entries()) {
   const arc = arcs[name];
-  const rawLink = links[name];
-  let challonge;
-  if (rawLink) {
-    const url = new URL(rawLink);
-    assert(url.origin === "https://challonge.com" && /^\/(?:[a-z]{2}\/)?[\w-]+\/?$/.test(url.pathname) &&
-      !url.username && !url.password && !url.search && !url.hash, "Use the public bracket URL for " + name);
-    challonge = url.href;
-  }
   const next = names[index + 1];
-  const introduction = {...arc.public, challonge};
-  if (name === "alpha") introduction.schools = arc.gm.templates[0][1].split("\n");
+  const tableau = name === "couronnes" ? royalDecks.map(deck => "VII VI V IV III II I".split(" ")[7 - deck.rank] + " · " + deck.theme) : arc.tableau;
+  assert.equal(tableau.length, name === "couronnes" ? 7 : 8);
+  const introduction = {...arc.public, tableau, next:next && arcLink(next)};
   const packets = {
     joueur: introduction,
-    mj: {...introduction, ...arc.gm, playerIntro:introduction.intro, gm:true, next:next && arcLink(next),
+    mj: {...introduction, ...arc.gm, playerIntro:introduction.intro, gm:true,
       playerLink:arcLink(name), royals:name === "couronnes" ? royalDecks : undefined}
   };
   for (const role of roles) {
@@ -116,9 +108,11 @@ for (const [index, name] of names.entries()) {
   }
   accessGuide.push(arc.public.title.toUpperCase(), "Joueurs  " + arcLink(name),
     "Phrase joueur  " + codes[name].joueur, "MJ  " + arcLink(name, "mj"),
-    "Phrase MJ  " + codes[name].mj, "Tableau  " + (challonge || "En attente de création"), "");
+    "Phrase MJ  " + codes[name].mj, "");
 }
-fs.writeFileSync(path.join(privateDir, "Acces-prives.txt"), accessGuide.join("\n"));
+for (const filename of ["Acces-prives.txt", "Regicide-Liens-et-phrases.txt"]) {
+  fs.writeFileSync(path.join(privateDir, filename), accessGuide.join("\n"));
+}
 for (const deck of royalDecks) {
   fs.writeFileSync(path.join(privateDecks, "vesper-regicide-" + deck.rank + "-" + deck.slug + ".ydk"), deck.ydk);
   console.log(deck.rank + " " + deck.theme + " — " + deck.mainSize + " Main / " + deck.extraSize + " Extra / " +
